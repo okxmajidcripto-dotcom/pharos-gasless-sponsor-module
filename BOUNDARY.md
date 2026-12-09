@@ -1,0 +1,118 @@
+# Boundary checks — Pharos Atlantic Testnet, 9 December 2026
+
+Raw records: `boundary-evidence.json` (A/B/C) and `module-evidence.json`
+(module policy). Fee attribution follows the protocol's own accounting: the
+sender's balance delta plus the payer vault's `lockedBalanceOf` delta between
+blocks N−1 and N of the receipt block, compared against
+`gasUsed * effectiveGasPrice`. Every amount is testnet PHRS at an effective
+gas price of 1 gwei.
+
+Demo target for all cases: `PingTarget`
+`0x736474a4dac89306d4d157b19f0c5f4ded0bb60b`. Sender for A and C: TES
+`0x567b74a69224f3d1d6e10cbea6196531849978ee`.
+
+## Which protocol sponsor paid for A and C
+
+Both protocol sponsors were probed with a `willPay` simulation of the exact
+boundary-A context before anything was sent:
+
+- **Core challenge sponsor** `0x78e4F60a08118F57b63f063bAC296cC38a4adA66`:
+  `willPay` returned `false` for our accounts. The organizer has not yet
+  activated core sponsorship for this challenge pack (the readiness e-mail
+  from Code Cao has not arrived), so the core sponsor does not pay for us
+  yet. **This part is still pending organizer activation.**
+- **FaucetSponsor** `0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356` (the warmup
+  sponsor): `willPay` returned `true`. Boundaries A and C ran through it.
+
+## Boundary A — sponsored transaction, sponsor pays, sender pays nothing
+
+| | |
+| --- | --- |
+| Transaction | `0x55c56a0fbecf3d72dc01c6989ae39d416a033d10a62b1b1906ef973dc1be9509` |
+| Type / block | 0x53 / 34251328 |
+| Call | `PingTarget.ping(1)`, gas limit 179,263 |
+| Receipt | status `0x1`, gasUsed 110,846, payer = FaucetSponsor |
+| Sender balance | unchanged (delta 0 wei) |
+| Vault settlement | locked balance fell by exactly 110,846,000,000,000 wei = gasUsed × 1 gwei |
+| Sponsor allowance | fell by the reservation, gasLimit × 1 gwei (0.009882052 → 0.009702789 PHRS) |
+| Effect | `pingCount(TES)` 0 → 1 |
+
+**Verdict: BERHASIL.**
+
+## Boundary C — body reverts at application level, payer still pays
+
+| | |
+| --- | --- |
+| Transaction | `0x8abedfd21075b5b030f28363a6ff79644fee4699647ba9e7b94fc2f9118c7d92` |
+| Type / block | 0x53 / 34251339 |
+| Call | `PingTarget.ping(0)` — reverts with `ZeroValue()` by design |
+| Receipt | status `0x0`, gasUsed 42,527, payer = FaucetSponsor |
+| Sender balance | unchanged (delta 0 wei) |
+| Vault settlement | locked balance fell by exactly 42,527,000,000,000 wei = gasUsed × 1 gwei |
+| Sponsor allowance | reservation still charged on acceptance (0.009702789 → 0.009601397 PHRS) |
+| Effect | `pingCount(TES)` unchanged; the body's state changes reverted |
+
+**Verdict: BERHASIL.** The payer's quota is consumed even though the
+application-level call failed — the exact fee rule the brief asks to
+demonstrate.
+
+## Boundary B — control transaction, Account B pays its own gas
+
+| | |
+| --- | --- |
+| Transaction | `0x0377b5e618e04572688f71e29c70cd26a6cfb8cd867b02b62224fe9e870265a8` |
+| Type | plain EIP-1559, **no sponsor** |
+| From | Account B `0x7f163709BC41aD44191e4A7F234Fb9D5AB3aE22e` |
+| Call | `PingTarget.ping(7)` |
+| Receipt | status `0x1`, gasUsed 55,639 |
+| B's balance | fell by exactly 55,639,000,000,000 wei = gasUsed × 1 gwei, paid by B itself |
+| Effect | `pingCount(B)` 0 → 1 |
+
+**Verdict: BERHASIL.**
+
+## The module's own policy, proven on chain
+
+Ordinary transactions calling `PolicySponsor.willPay` with the exact
+`PaymentContext` the node would build (`msg.sender == ctx.sender`), against
+the deployed module `0x984632bc95038b5314ff4fd480134a5e0f4aecf3`:
+
+| Case | Transaction | Result |
+| --- | --- | --- |
+| TES, valid `ping(1)` request | `0x7fb8c236158f72a48871b73000d909aefe1c82264ed11f42b101c406a56de172` | accepted; TES budget charged the 0.0002 PHRS worst case (200,000 gas × 1 gwei), `SponsorshipApproved` emitted |
+| Account A, valid `ping(1)` request | `0x8d8ca61c5e0fbfda35d5b0a24dbdedec40de0164931b236ef56de4995cd96815` | accepted; only A's budget moved — per-sender isolation holds |
+| TES, gas limit 300,001 (cap is 300,000) | `0xdafa0652beec6c8660bb41ec923385de6b12d8eb2394c6c22fc2896a65c250d0` | reverted; replay decodes `Denied(GasCapExceeded)` (reason 8) |
+| TES, target not allowlisted | `0xb6593c45eae2360cd7ee3c211a14e92265623e31fae06bd44bc8b24e3ace2977` | reverted; replay decodes `Denied(TargetNotAllowed)` (reason 6) |
+| TES, while paused by the owner | `0x3032b319db960da80a1893dd373e45e5cd4d04fc358ddb463859c50a77664ca9` | reverted; replay decodes `Denied(Paused)` (reason 1); owner unpaused afterwards |
+
+## Real 0x53 through the module itself — BELUM (protocol water level)
+
+One real sponsored transaction naming `PolicySponsor` as payer was signed and
+broadcast (signed hash
+`0x3c9c1ed98d3140ef41697310db05a88f8702d4ea013cffdb894ceaad337830e0`).
+Admission refused it before `willPay` was consulted, with the node's exact
+answer:
+
+```json
+{"code": -32600, "message": "errcode: 164, errmsg: TX_SPONSOR_BELOW_WATER_LEVEL"}
+```
+
+This is a protocol funding rule, not a policy refusal: a payer vault is only
+usable when `lockedBalance >= M * G * P` with M = 1,000 transactions per
+block, G = 20,000,000 gas and P the vault's max gas price. At the minimum
+usable P (1 gwei — the base fee), the water level is **20 PHRS**. The
+module's vault holds the 0.005 PHRS this deployment could spare; all
+challenge accounts together hold ≈ 0.11 PHRS, so no funding available to
+this team can cross the water level today.
+
+What closes this gap, either of:
+
+1. ≈ 19.995 PHRS more testnet PHRS locked into the module's vault (e.g. a
+   larger faucet allocation), then re-run the same signed flow — the module,
+   its policy and its ERC-165 surface are already live and proven above; or
+2. the organizer activating the core challenge sponsor for this pack, after
+   which A/C-style evidence through the core sponsor replaces the
+   FaucetSponsor runs above.
+
+**Verdict for "0x53 paid by our own module's vault": BELUM** — blocked only
+by the 20 PHRS water level, with the refusal captured verbatim on chain
+submission. Everything else in this file is final.

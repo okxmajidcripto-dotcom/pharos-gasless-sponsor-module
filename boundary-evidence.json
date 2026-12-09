@@ -1,0 +1,116 @@
+{
+  "at_wib": "2026-12-09 19:29:05 WIB",
+  "boundary_a": {
+    "allowance_after_wei": 9702789000000000,
+    "allowance_before_wei": 9882052000000000,
+    "broadcast": {
+      "result": "0x55c56a0fbecf3d72dc01c6989ae39d416a033d10a62b1b1906ef973dc1be9509"
+    },
+    "gas_estimate": {
+      "authorization_estimate": 31117,
+      "body_estimate": 112294,
+      "gas_limit": 179263
+    },
+    "gas_limit": 179263,
+    "hash": "0x55c56a0fbecf3d72dc01c6989ae39d416a033d10a62b1b1906ef973dc1be9509",
+    "label": "A",
+    "ping_count_after": 1,
+    "ping_count_before": 0,
+    "receipt": {
+      "blockNumber": 34251328,
+      "effectiveGasPrice": 1000000000,
+      "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+      "gasUsed": 110846,
+      "logs_count": 2,
+      "payer": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "status": "0x1",
+      "to": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+      "transactionHash": "0x55c56a0fbecf3d72dc01c6989ae39d416a033d10a62b1b1906ef973dc1be9509",
+      "type": "0x53"
+    },
+    "sender_balance_after_wei": 42577421000000000,
+    "sender_balance_before_wei": 42577421000000000,
+    "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+    "vault_delta_at_block_wei": 110846000000000,
+    "vault_locked_after_wei": 999995827710000000000,
+    "vault_locked_before_wei": 999995938556000000000,
+    "verdict": "BERHASIL",
+    "willpay_simulation": {
+      "accepted": true,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "boundary_b": {
+    "b_balance_after_wei": 19923361000000000,
+    "b_balance_before_wei": 19979000000000000,
+    "expected_gas_cost_wei": 55639000000000,
+    "ping_count_after": 1,
+    "ping_count_before": 0,
+    "receipt": {
+      "blockNumber": 34251350,
+      "effectiveGasPrice": 1000000000,
+      "from": "0x7f163709bc41ad44191e4a7f234fb9d5ab3ae22e",
+      "gasUsed": 55639,
+      "logs_count": 1,
+      "payer": null,
+      "status": "0x1",
+      "to": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+      "transactionHash": "0x0377b5e618e04572688f71e29c70cd26a6cfb8cd867b02b62224fe9e870265a8",
+      "type": "0x2"
+    },
+    "tx": "0x0377b5e618e04572688f71e29c70cd26a6cfb8cd867b02b62224fe9e870265a8",
+    "verdict": "BERHASIL"
+  },
+  "boundary_c": {
+    "allowance_after_wei": 9601397000000000,
+    "allowance_before_wei": 9702789000000000,
+    "broadcast": {
+      "result": "0x8abedfd21075b5b030f28363a6ff79644fee4699647ba9e7b94fc2f9118c7d92"
+    },
+    "expected_payer_charge_wei": 42527000000000,
+    "gas_estimate": {
+      "authorization_estimate": 31114,
+      "body_estimate": 50000,
+      "gas_limit": 101392
+    },
+    "gas_limit": 101392,
+    "hash": "0x8abedfd21075b5b030f28363a6ff79644fee4699647ba9e7b94fc2f9118c7d92",
+    "label": "C",
+    "ping_count_after": 1,
+    "ping_count_before": 1,
+    "receipt": {
+      "blockNumber": 34251339,
+      "effectiveGasPrice": 1000000000,
+      "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+      "gasUsed": 42527,
+      "logs_count": 1,
+      "payer": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "status": "0x0",
+      "to": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+      "transactionHash": "0x8abedfd21075b5b030f28363a6ff79644fee4699647ba9e7b94fc2f9118c7d92",
+      "type": "0x53"
+    },
+    "sender_balance_after_wei": 42577421000000000,
+    "sender_balance_before_wei": 42577421000000000,
+    "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+    "vault_delta_at_block_wei": 42527000000000,
+    "vault_locked_after_wei": 999995785183000000000,
+    "vault_locked_before_wei": 999995827710000000000,
+    "verdict": "BERHASIL",
+    "willpay_simulation": {
+      "accepted": true,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "sponsor_chosen": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+  "sponsor_probes": {
+    "core": {
+      "accepted": false,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "faucet": {
+      "accepted": true,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  }
+}

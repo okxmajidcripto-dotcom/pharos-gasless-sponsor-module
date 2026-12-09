@@ -1,0 +1,43 @@
+{
+  "allow_ping_selector_tx": "0x0d60e52c268e9e1c664f055ea73f0e3e5099be842d6f97aedaf2ebb0146f0958",
+  "allow_target_tx": "0x94ae382b12af01a72b8fb94a12f311d84258f0c11ede0701b9afc6aa415172ab",
+  "at_wib": "2026-12-09 19:25:30 WIB",
+  "config": {
+    "global_budget_wei": 20000000000000000,
+    "max_fee_per_gas_cap_wei": 2000000000,
+    "max_gas_per_tx": 300000,
+    "period_seconds": 86400,
+    "sender_budget_wei": 5000000000000000,
+    "vault_fund_wei": 5000000000000000,
+    "water_level_wei_at_1_gwei": 20000000000000000000
+  },
+  "configure_tx": "0xa80f447f4859aea94df0ba5e419f7a858105d69f7595c91c58fb0e23e7344b47",
+  "fund_vault_tx": "0x636a3248d768337328ffdfac7bb98b86e8704c5e1ce28ef93c58b1173b7b65ee",
+  "ping_target": {
+    "address": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+    "deploy_tx": "0x82fa4c98772f0fbf44999a890380ae6ae455ddc7d46e15c3ad38917e2fc827b5",
+    "receipt": null,
+    "resumed": true
+  },
+  "policy_sponsor": {
+    "address": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+    "deploy_tx": "0x6720ad3792820ac4105b5d1c44430b4bed8823823e622741f9b9c5a560c21beb",
+    "receipt": null,
+    "resumed": true
+  },
+  "restrict_selectors_tx": "0xc03e50f32f9d2c9a4db86e51dea33250bcf9ba1d98a307f41614bf588d014263",
+  "set_vault_price_tx": "0xf86f0bbb00d6956ba7287da8c659f9ce81d5b664da9b3a04c07e3de910067cec",
+  "tes_after": {
+    "balance_wei": 42870187000000000,
+    "nonce": 10
+  },
+  "tes_before": {
+    "balance_wei": 48263845000000000,
+    "nonce": 4
+  },
+  "verify": {
+    "target_allowed": true,
+    "vault_locked_wei": 5000000000000000,
+    "vault_max_gas_price_wei": 1000000000
+  }
+}

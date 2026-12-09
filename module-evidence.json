@@ -1,0 +1,125 @@
+{
+  "at_wib": "2026-12-09 19:28:24 WIB",
+  "cases": {
+    "accept_a": {
+      "a_spent_after_wei": 200000000000000,
+      "a_spent_before_wei": 0,
+      "receipt": {
+        "blockNumber": 34251272,
+        "effectiveGasPrice": 1000000000,
+        "from": "0x12641ab620e6b59917da6e9e3332cb687d8ddf56",
+        "gasUsed": 125077,
+        "logs_count": 1,
+        "payer": null,
+        "status": "0x1",
+        "to": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+        "transactionHash": "0x8d8ca61c5e0fbfda35d5b0a24dbdedec40de0164931b236ef56de4995cd96815",
+        "type": "0x2"
+      },
+      "tes_spent_unchanged": true,
+      "tx": "0x8d8ca61c5e0fbfda35d5b0a24dbdedec40de0164931b236ef56de4995cd96815",
+      "verdict": "BERHASIL"
+    },
+    "accept_tes": {
+      "receipt": {
+        "blockNumber": 34251265,
+        "effectiveGasPrice": 1000000000,
+        "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+        "gasUsed": 142177,
+        "logs_count": 1,
+        "payer": null,
+        "status": "0x1",
+        "to": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+        "transactionHash": "0x7fb8c236158f72a48871b73000d909aefe1c82264ed11f42b101c406a56de172",
+        "type": "0x2"
+      },
+      "spent_after_wei": 200000000000000,
+      "spent_before_wei": 0,
+      "tx": "0x7fb8c236158f72a48871b73000d909aefe1c82264ed11f42b101c406a56de172",
+      "verdict": "BERHASIL"
+    },
+    "deny_over_gas_cap": {
+      "receipt": {
+        "blockNumber": 34251279,
+        "effectiveGasPrice": 1000000000,
+        "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+        "gasUsed": 35987,
+        "logs_count": 0,
+        "payer": null,
+        "status": "0x0",
+        "to": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+        "transactionHash": "0xdafa0652beec6c8660bb41ec923385de6b12d8eb2394c6c22fc2896a65c250d0",
+        "type": "0x2"
+      },
+      "replay_revert": {
+        "code": 3,
+        "data": "0xf428b6f80000000000000000000000000000000000000000000000000000000000000008",
+        "message": "execution reverted: "
+      },
+      "tx": "0xdafa0652beec6c8660bb41ec923385de6b12d8eb2394c6c22fc2896a65c250d0",
+      "verdict": "BERHASIL"
+    },
+    "deny_paused": {
+      "denied_tx": "0x3032b319db960da80a1893dd373e45e5cd4d04fc358ddb463859c50a77664ca9",
+      "pause_tx": "0x16b96283de471b6406f5c16f1a291ba9f2908be8388476b43d6f8293eeff6ce3",
+      "receipt": {
+        "blockNumber": 34251299,
+        "effectiveGasPrice": 1000000000,
+        "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+        "gasUsed": 28750,
+        "logs_count": 0,
+        "payer": null,
+        "status": "0x0",
+        "to": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+        "transactionHash": "0x3032b319db960da80a1893dd373e45e5cd4d04fc358ddb463859c50a77664ca9",
+        "type": "0x2"
+      },
+      "replay_revert": {
+        "code": 3,
+        "data": "0xf428b6f80000000000000000000000000000000000000000000000000000000000000001",
+        "message": "execution reverted: "
+      },
+      "unpause_tx": "0xbc502a32fdbfc864945575a3de04ba9a83cddcf3d09f324f1c682ed73e7d8a74",
+      "verdict": "BERHASIL"
+    },
+    "deny_target_not_allowlisted": {
+      "receipt": {
+        "blockNumber": 34251286,
+        "effectiveGasPrice": 1000000000,
+        "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+        "gasUsed": 30100,
+        "logs_count": 0,
+        "payer": null,
+        "status": "0x0",
+        "to": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+        "transactionHash": "0xb6593c45eae2360cd7ee3c211a14e92265623e31fae06bd44bc8b24e3ace2977",
+        "type": "0x2"
+      },
+      "replay_revert": {
+        "code": 3,
+        "data": "0xf428b6f80000000000000000000000000000000000000000000000000000000000000006",
+        "message": "execution reverted: "
+      },
+      "tx": "0xb6593c45eae2360cd7ee3c211a14e92265623e31fae06bd44bc8b24e3ace2977",
+      "verdict": "BERHASIL"
+    },
+    "real_0x53_via_module": {
+      "broadcast": {
+        "error": {
+          "code": -32600,
+          "message": "errcode: 164, errmsg: TX_SPONSOR_BELOW_WATER_LEVEL"
+        }
+      },
+      "hash": "0x3c9c1ed98d3140ef41697310db05a88f8702d4ea013cffdb894ceaad337830e0",
+      "vault_locked_wei": 5000000000000000,
+      "verdict": "BELUM \u2014 refused at admission (below water level); see BOUNDARY.md",
+      "water_level_wei": 20000000000000000000
+    }
+  },
+  "sponsor": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+  "target": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+  "tes_final": {
+    "balance_wei": 42577421000000000,
+    "nonce": 16
+  }
+}
