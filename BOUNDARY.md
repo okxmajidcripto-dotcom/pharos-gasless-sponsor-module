@@ -116,3 +116,22 @@ What closes this gap, either of:
 **Verdict for "0x53 paid by our own module's vault": BELUM** — blocked only
 by the 20 PHRS water level, with the refusal captured verbatim on chain
 submission. Everything else in this file is final.
+
+## Step 2 re-proof against ChallengeSponsor — 14 December 2026
+
+Per the Step 2 guide, boundaries re-proven against `ChallengeSponsor`
+`0xfa219F1493D5ee63cEbC266327E40F0A299D431B` calling
+`ReferenceApp.run(uint256)` `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`
+(selector `0xa444f5e9`, gasLimit 150,000, value 0, maxFee 1 gwei).
+Raw records: `step2-evidence.json`. Preflight `willPay` simulations matched
+every outcome before broadcast. Budgets before: A 0.02, B 0.01, C 0 PROS.
+
+| Case | Transaction | Receipt | Budget / balance effect |
+| --- | --- | --- | --- |
+| B control `run(1)` | `0x06b4651099040a36a9356fc6f640bc54a9b54107e7b8ddc65d39d774462fe123` | type 0x53, status `0x1`, block 34575780, gasUsed 34,266 | B budget 0.01 → 0.00985 PROS (150,000 × 1 gwei reservation); B balance unchanged |
+| C decline `run(1)` (zero budget) | `0xd3b724fb96bf7d614cce72e322ff844cea5cf30378cd30df089b1a02ffedf361` | type 0x53, status `0x0`, block 34575791, gasUsed 28,612, no logs | C budget stays 0; C paid its own gas (balance −0.000028612 PROS) |
+| A approved `run(0)` reverts | `0xe4e03456f43c14677702ec9c49c85f70c765202dcd923efd5a37fa4de5e80275` | type 0x53, status `0x0`, block 34575802, gasUsed 34,233, QuotaReserved log | A budget 0.02 → 0.01985 PROS despite the revert; A balance unchanged |
+
+**Verdict: BERHASIL.** Two on-chain boundaries (zero-budget decline; approved
+call reverting still burns quota) plus B's clean sponsored control, all
+against ChallengeSponsor under the Step 2 rules.
