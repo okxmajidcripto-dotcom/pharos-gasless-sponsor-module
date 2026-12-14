@@ -182,11 +182,14 @@ vault funding, on-chain policy evidence, and boundaries A/B/C through the
 protocol FaucetSponsor (the core challenge sponsor does not cover our
 accounts yet — organizer activation pending; see BOUNDARY.md).
 
-One item is **BELUM**: a real 0x53 paid by *this module's own vault*. The
-node refuses it at admission with `TX_SPONSOR_BELOW_WATER_LEVEL` because
-the protocol water level is 20 PHRS and all challenge accounts together
-hold ≈ 0.11 PHRS. The module is live and proven; crossing the water level
-needs a larger testnet allocation, not a code change.
+Update 15 December 2026: the organizer lock landed (vault 45.005 PROS,
+above the 20 PROS water level) and a real 0x53 paid by *this module's own
+vault* is now proven on chain — success case
+`0x8189a20f1b70ef3ce5da53ff39daf1b70c23128a4b5d0c92fe8bd53df564246c`
+(status `0x1`, payer = PolicySponsor v2, sender paid 0) and reverting-body
+case `0x78422ad7059798c3e6a89c49f9a1e6611fd464472a458985461cfef019ed5c0b`
+(status `0x0`, payer still settled the gas). See BOUNDARY.md and
+`v2-boundary-evidence.json`.
 
 Submission packaging still to do before the 17 December 2026, 23:59 WIB
 deadline: push this repository to GitHub, record the ≤ 5-minute demo video,

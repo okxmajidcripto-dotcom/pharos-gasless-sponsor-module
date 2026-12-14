@@ -148,3 +148,31 @@ independence. On-chain `willPay` eth_call previews: approve = canonical
 `true`, decline (target / gas cap) = canonical `false`, no revert.
 Vault: 0.005 PROS locked, cap 1 gwei; water level 20 PROS still pending
 organizer lock. Details: DEPLOYMENT.md, `deployment-v2.json`.
+
+## Real 0x53 through PolicySponsor v2's own vault — 15 December 2026
+
+The organizer lock landed: at 02:24:57 WIB (block 34648812)
+`lockedBalanceOf(v2)` read **45.005 PROS** in registry
+`0x6971878D08a820dCd2ac83a879752788aDE4F6C5`, above the 20 PROS water level
+at the vault's 1 gwei cap. Owner = TES, not paused, PingTarget + `ping`
+selector allowlisted, per-sender lifetime budget 0.005 PROS untouched
+(`senderSpentWei` 0, `senderTxCount` 0). Raw record:
+`v2-boundary-evidence.json`; runner: `tools/v2_boundary.py`. Every
+broadcast was preceded by a `willPay` eth_call simulation and a
+`checkPolicy` preview, both accepting (`ok=true`, reason `None`).
+
+| Case | Transaction | Receipt | Effect |
+| --- | --- | --- | --- |
+| A first attempt `ping(1)`, gasLimit 90,387 (estimator) | `0x753d3adf28ea7112ca16b6f60b9293c1838bcdb11df4b3356c49911dc5c23905` | type 0x53, status `0x0`, block 34648838, gasUsed 90,387 (= gasLimit), payer = v2 | Sender balance unchanged; budget reservation 0.000090387 PROS charged; vault settled exactly 90,387 × 1 gwei; `pingCount(TES)` unchanged. Estimator limit was too tight for the sponsored path. |
+| C `ping(0)` body reverts, gasLimit 90,668 | `0x78422ad7059798c3e6a89c49f9a1e6611fd464472a458985461cfef019ed5c0b` | type 0x53, status `0x0`, block 34648863, gasUsed 53,108, payer = v2 | Sender balance unchanged; reservation 0.000090668 PROS charged despite the revert; vault settled exactly 53,108 × 1 gwei; `pingCount(TES)` unchanged. |
+| A retry `ping(1)`, gasLimit 200,000 | `0x8189a20f1b70ef3ce5da53ff39daf1b70c23128a4b5d0c92fe8bd53df564246c` | type 0x53, status `0x1`, block 34648913, gasUsed 70,127, payer = v2 | Sender balance unchanged; reservation 0.0002 PROS charged; vault settled exactly 70,127 × 1 gwei; `pingCount(TES)` 1 → 2. |
+
+Post-state at 02:27:13 WIB (block 34648928): vault 45.004786378 PROS,
+sender balance unchanged at 0.035869953 PROS, `senderSpentWei`
+0.000381055 PROS of the 0.005 PROS lifetime budget, `senderTxCount` 3.
+
+**Verdict: BERHASIL.** A real 0x53 sponsored transaction paid by
+PolicySponsor v2's own vault (success case), and the reverting-body case
+where the payer still pays and the sender's quota is still consumed. The
+earlier BELUM above is closed by the organizer's vault lock; it is kept
+for the record.

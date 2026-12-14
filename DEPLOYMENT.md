@@ -73,5 +73,7 @@ PingTarget + `ping` selector allowlisted, `lockedBalanceOf` 0.005 PROS,
 `maxGasPriceOf` 1 gwei (same cap as v1). `willPay` eth_call previews:
 valid `ping(1)` request returns canonical `true`; non-allowlisted target
 and over-gas-cap requests return canonical `false` (no revert).
-Vault is still below the 20 PROS water level at 1 gwei — locking
-≈19.995 PROS more is the pending organizer request.
+Vault was below the 20 PROS water level at deployment. Update
+15 December 2026: the organizer lock landed, `lockedBalanceOf` read
+45.005 PROS at block 34648812, and real 0x53 transactions through v2 as
+payer are proven in BOUNDARY.md / `v2-boundary-evidence.json`.
