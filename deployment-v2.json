@@ -1,0 +1,67 @@
+{
+  "allow_ping_selector_tx": "0x9708b36f0e94f9555bd9c753841ec8428f203cdb5116df0d94adb9b5fd710efa",
+  "allow_target_tx": "0x112a4c3fe0f1ca00e271a576df1ee85c4252cda2ed01e1773606d60db985801c",
+  "at_wib": "2026-12-14 13:42:40 WIB",
+  "config": {
+    "max_fee_per_gas_cap_wei": 2000000000,
+    "max_gas_per_tx": 300000,
+    "sender_budget_wei_lifetime": 5000000000000000,
+    "vault_fund_wei": 5000000000000000,
+    "vault_max_gas_price_wei": 1000000000,
+    "water_level_wei_at_1_gwei": 20000000000000000000
+  },
+  "configure_tx": "0xbe4ef624452f157b0b5d29c297fe03db8862ce87cca24f6e00e25e5125fc5719",
+  "deploy_estimate_gas": 1659021,
+  "fund_vault_tx": "0xf58b9a2b2912b740287dedcd2dd6c2c52e97d47c0327f234130321fda25c5a64",
+  "ping_target": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+  "policy_sponsor": {
+    "address": "0x71714191abf17099532d7d28d9acd83794eb362d",
+    "deploy_tx": "0x23f2560f018c98226b9d09f0ce546742b1421f988e43f7c5788aab3ddaf8ace1",
+    "receipt": {
+      "blockNumber": 34609298,
+      "effectiveGasPrice": 1000000000,
+      "from": "0x567b74a69224f3d1d6e10cbea6196531849978ee",
+      "gasUsed": 1358948,
+      "logs_count": 0,
+      "payer": null,
+      "status": "0x1",
+      "to": null,
+      "transactionHash": "0x23f2560f018c98226b9d09f0ce546742b1421f988e43f7c5788aab3ddaf8ace1",
+      "type": "0x2"
+    }
+  },
+  "restrict_selectors_tx": "0xd09a88c7197af6cb1a0016e0f4ef9cae440e84ef1a4ded4847c221f4123a5883",
+  "set_vault_price_tx": "0x3f8867decbff350c15eb6326015b9a9c7ec4a0219f397051fe19f32946ef17e3",
+  "supersedes_v1": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+  "tes_after": {
+    "balance_wei": 35869953000000000,
+    "nonce": 25
+  },
+  "tes_before": {
+    "balance_wei": 42577421000000000,
+    "nonce": 18
+  },
+  "verify": {
+    "code_bytes": 5928,
+    "max_fee_per_gas_cap_wei": 2000000000,
+    "max_gas_per_tx": 300000,
+    "owner_is_tes": true,
+    "ping_selector_allowed": true,
+    "sender_budget_wei": 5000000000000000,
+    "target_allowed": true,
+    "vault_locked_wei": 5000000000000000,
+    "vault_max_gas_price_wei": 1000000000,
+    "willpay_approve_eth_call": {
+      "accepted": true,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "willpay_decline_gas_cap_eth_call": {
+      "accepted": false,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "willpay_decline_target_eth_call": {
+      "accepted": false,
+      "result": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

@@ -13,20 +13,28 @@ import {ISponsorRegistry} from "./interfaces/ISponsorRegistry.sol";
 ///         - target allowlist (empty by default: everything is refused until configured);
 ///         - optional per-target function-selector allowlist;
 ///         - a per-transaction gas cap and a max-fee-per-gas cap;
-///         - a per-sender fee budget per period and a global fee budget per period, charged
-///           at the worst case `gasLimit * maxFeePerGas` when a request is accepted (the
-///           registry settles only the gas actually used, which is never more);
+///         - a per-sender fee budget, charged at the worst case
+///           `gasLimit * maxFeePerGas` when a request is accepted (the registry settles
+///           only the gas actually used, which is never more);
 ///         - a circuit breaker (`paused`) that refuses everything while on;
 ///         - no sponsored value transfer unless the owner explicitly allows it.
 ///
-/// @dev Decision reporting. An accepted request emits `SponsorshipApproved` and updates the
-///      budget accounting; both survive even if the transaction body later reverts, which is
-///      exactly what the boundary-C case needs (a reverting body still consumes quota). A
-///      refused request reverts with `Denied(reason)`: the protocol rolls back the whole
-///      authorization frame of a refused request, so a rejection event could never be observed
-///      on chain — a revert reason can, by replaying the call, and `checkPolicy` exposes the
-///      same decision (plus the reason) as a view for off-chain tooling.
-///      `willPay` performs no external calls and no loops, so its cost is small and bounded.
+/// @dev Atlantic v0.19.0 `willPay` rules (organizer review, 14 Dec 2026):
+///      - Deterministic: `willPay` reads no `block.timestamp`, `block.number` or
+///        `blockhash` and makes no external calls, so every node reaches the same
+///        decision for a given context and contract state. There is therefore no
+///        time-period budget reset; the per-sender budget is a lifetime budget the
+///        owner can raise with `configure`.
+///      - No serialisation: the only slots `willPay` writes are the sender's own
+///        `senderSpentWei` / `senderTxCount` mapping entries. Different senders
+///        write different slots, so sponsored transactions stay parallel; there is
+///        no global counter or global budget slot written on approval.
+///      - Decline by returning `false`, never by reverting. `checkPolicy` exposes
+///        the same decision plus the deny reason as a view for off-chain tooling.
+///      An accepted request emits `SponsorshipApproved` and updates the per-sender
+///      accounting; both survive even if the transaction body later reverts, which
+///      is exactly what the boundary-C case needs (a reverting body still consumes
+///      quota).
 contract PolicySponsor is ISponsor {
     // ------------------------------------------------------------------ types
 
@@ -41,11 +49,9 @@ contract PolicySponsor is ISponsor {
         SelectorNotAllowed,
         GasCapExceeded,
         FeeCapExceeded,
-        SenderBudgetExceeded,
-        GlobalBudgetExceeded
+        SenderBudgetExceeded
     }
 
-    error Denied(DenyReason reason);
     error NotOwner();
     error ZeroAddress();
 
@@ -59,9 +65,7 @@ contract PolicySponsor is ISponsor {
         uint256 maxFeePerGas,
         uint256 reservedWei
     );
-    event PolicyConfigured(
-        uint64 maxGasPerTx, uint256 maxFeePerGasCap, uint256 senderBudgetWei, uint256 globalBudgetWei, uint256 periodSeconds
-    );
+    event PolicyConfigured(uint64 maxGasPerTx, uint256 maxFeePerGasCap, uint256 senderBudgetWei);
     event TargetAllowed(address indexed target, bool allowed);
     event SelectorRestrictionSet(address indexed target, bool restricted);
     event SelectorAllowed(address indexed target, bytes4 selector, bool allowed);
@@ -84,19 +88,17 @@ contract PolicySponsor is ISponsor {
 
     uint64 public maxGasPerTx;
     uint256 public maxFeePerGasCap;
+    /// @notice Lifetime worst-case reservation budget per sender (wei). No period
+    ///         reset: a reset would need a clock read inside `willPay`.
     uint256 public senderBudgetWei;
-    uint256 public globalBudgetWei;
-    uint256 public periodSeconds;
 
     mapping(address => bool) public allowedTarget;
     mapping(address => bool) public selectorRestricted;
     mapping(address => mapping(bytes4 => bool)) public allowedSelector;
 
+    // The only storage `willPay` writes: one slot pair per sender.
     mapping(address => uint256) public senderSpentWei;
-    mapping(address => uint256) public senderPeriodStart;
     mapping(address => uint256) public senderTxCount;
-    uint256 public globalSpentWei;
-    uint256 public globalPeriodStart;
 
     // ------------------------------------------------------------------ setup
 
@@ -106,7 +108,6 @@ contract PolicySponsor is ISponsor {
         if (registry_ == address(0)) revert ZeroAddress();
         owner = msg.sender;
         registry = ISponsorRegistry(registry_);
-        globalPeriodStart = block.timestamp;
     }
 
     modifier onlyOwner() {
@@ -120,11 +121,11 @@ contract PolicySponsor is ISponsor {
 
     /// @inheritdoc ISponsor
     /// @dev Called by the node with the transaction sender as `msg.sender`. Returns the
-    ///      canonical `true` only for requests the policy accepts; reverts `Denied(reason)`
-    ///      for every refusal, so the reason is recoverable by replaying the call.
+    ///      canonical `true` only for requests the policy accepts; returns `false` for
+    ///      every refusal (never reverts), per the Atlantic v0.19.0 sponsor rules.
     function willPay(PaymentContext calldata ctx) external override returns (bool willing) {
         (DenyReason reason, uint256 reservedWei) = _evaluate(ctx);
-        if (reason != DenyReason.None) revert Denied(reason);
+        if (reason != DenyReason.None) return false;
 
         _charge(ctx.sender, reservedWei);
         Call calldata call = ctx.calls[0];
@@ -173,11 +174,11 @@ contract PolicySponsor is ISponsor {
         if (ctx.maxFeePerGas > maxFeePerGasCap) return (DenyReason.FeeCapExceeded, 0);
 
         reservedWei = uint256(ctx.gasLimit) * ctx.maxFeePerGas;
-        if (_senderSpentNow(ctx.sender) + reservedWei > senderBudgetWei) {
+        uint256 spent = senderSpentWei[ctx.sender];
+        // Overflow-safe form of `spent + reservedWei > senderBudgetWei`: a decline
+        // must return false, never revert on arithmetic.
+        if (spent > senderBudgetWei || reservedWei > senderBudgetWei - spent) {
             return (DenyReason.SenderBudgetExceeded, 0);
-        }
-        if (_globalSpentNow() + reservedWei > globalBudgetWei) {
-            return (DenyReason.GlobalBudgetExceeded, 0);
         }
         return (DenyReason.None, reservedWei);
     }
@@ -187,50 +188,24 @@ contract PolicySponsor is ISponsor {
         return bytes4(data[:4]);
     }
 
-    function _senderSpentNow(address sender) internal view returns (uint256) {
-        if (periodSeconds != 0 && block.timestamp >= senderPeriodStart[sender] + periodSeconds) return 0;
-        return senderSpentWei[sender];
-    }
-
-    function _globalSpentNow() internal view returns (uint256) {
-        if (periodSeconds != 0 && block.timestamp >= globalPeriodStart + periodSeconds) return 0;
-        return globalSpentWei;
-    }
-
+    /// @dev Writes only the sender's own two mapping slots — no shared/global slot,
+    ///      so approvals for different senders never serialise each other.
     function _charge(address sender, uint256 reservedWei) internal {
-        if (periodSeconds != 0) {
-            if (block.timestamp >= senderPeriodStart[sender] + periodSeconds) {
-                senderPeriodStart[sender] = block.timestamp;
-                senderSpentWei[sender] = 0;
-            }
-            if (block.timestamp >= globalPeriodStart + periodSeconds) {
-                globalPeriodStart = block.timestamp;
-                globalSpentWei = 0;
-            }
-        }
         senderSpentWei[sender] += reservedWei;
         senderTxCount[sender] += 1;
-        globalSpentWei += reservedWei;
     }
 
     // ------------------------------------------------------------------ owner: policy
 
     /// @notice Set every numeric policy knob in one call — the "configure once" step that,
     ///         together with the target allowlist, turns a fresh deployment into a working
-    ///         sponsor. Budgets are worst-case fee reservations (wei) per period.
-    function configure(
-        uint64 maxGasPerTx_,
-        uint256 maxFeePerGasCap_,
-        uint256 senderBudgetWei_,
-        uint256 globalBudgetWei_,
-        uint256 periodSeconds_
-    ) external onlyOwner {
+    ///         sponsor. The sender budget is a lifetime worst-case reservation budget (wei)
+    ///         per sender; raising it is how an exhausted sender is topped up.
+    function configure(uint64 maxGasPerTx_, uint256 maxFeePerGasCap_, uint256 senderBudgetWei_) external onlyOwner {
         maxGasPerTx = maxGasPerTx_;
         maxFeePerGasCap = maxFeePerGasCap_;
         senderBudgetWei = senderBudgetWei_;
-        globalBudgetWei = globalBudgetWei_;
-        periodSeconds = periodSeconds_;
-        emit PolicyConfigured(maxGasPerTx_, maxFeePerGasCap_, senderBudgetWei_, globalBudgetWei_, periodSeconds_);
+        emit PolicyConfigured(maxGasPerTx_, maxFeePerGasCap_, senderBudgetWei_);
     }
 
     function setTargetAllowed(address target, bool allowed) external onlyOwner {
@@ -267,10 +242,10 @@ contract PolicySponsor is ISponsor {
 
     // ------------------------------------------------------------------ owner: vault
 
-    /// @notice Lock PHRS into this contract's SponsorRegistry vault. The registry probes this
+    /// @notice Lock PROS into this contract's SponsorRegistry vault. The registry probes this
     ///         contract with ERC-165 before accepting the deposit. Note the protocol funding
     ///         rule: the node only admits sponsored transactions whose payer vault holds at
-    ///         least the water level `1000 * 20,000,000 * maxGasPrice` (20 PHRS at the
+    ///         least the water level `1000 * 20,000,000 * maxGasPrice` (20 PROS at the
     ///         minimum usable max gas price of 1 gwei).
     function fundVault() external payable onlyOwner {
         registry.lock{value: msg.value}();
@@ -296,7 +271,7 @@ contract PolicySponsor is ISponsor {
         emit VaultWithdrawalClaimed();
     }
 
-    /// @notice Move PHRS held by this contract (e.g. a claimed vault withdrawal) to the owner.
+    /// @notice Move PROS held by this contract (e.g. a claimed vault withdrawal) to the owner.
     function withdrawFunds(address to) external onlyOwner {
         if (to == address(0)) revert ZeroAddress();
         uint256 amount = address(this).balance;

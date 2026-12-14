@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Deploy PolicySponsor + PingTarget to Pharos Atlantic from the TES wallet,
+"""SUPERSEDED by tools/redeploy.py (v2, 14 Dec 2026) — kept as the v1 record.
+Deploy PolicySponsor + PingTarget to Pharos Atlantic from the TES wallet,
 configure the policy, fund the registry vault, and record DEPLOYMENT.md.
 
 Pre-sign summary (per deployment, chain Atlantic 688689, from TES):
@@ -101,8 +102,8 @@ def main():
 
     # 3. configure the numeric policy in one call
     cfg = call_data(
-        "configure(uint64,uint256,uint256,uint256,uint256)",
-        word(MAX_GAS_PER_TX) + word(MAX_FEE_CAP) + word(SENDER_BUDGET) + word(GLOBAL_BUDGET) + word(PERIOD_SECONDS),
+        "configure(uint64,uint256,uint256)",
+        word(MAX_GAS_PER_TX) + word(MAX_FEE_CAP) + word(SENDER_BUDGET),
     )
     out["configure_tx"] = owner_call(cfg)
     print(f"configure: {out['configure_tx']}", flush=True)

@@ -32,13 +32,7 @@ contract PolicySponsorTest is Test {
     }
 
     function _configureDefault() internal {
-        sponsor.configure({
-            maxGasPerTx_: GAS,
-            maxFeePerGasCap_: FEE,
-            senderBudgetWei_: COST * 10,
-            globalBudgetWei_: COST * 100,
-            periodSeconds_: 1 days
-        });
+        sponsor.configure({maxGasPerTx_: GAS, maxFeePerGasCap_: FEE, senderBudgetWei_: COST * 10});
     }
 
     function _ctx(address from, address to, bytes memory data) internal view returns (PaymentContext memory ctx) {
@@ -71,10 +65,6 @@ contract PolicySponsorTest is Test {
         return abi.encodeCall(PingTarget.ping, (v));
     }
 
-    function _denied(PolicySponsor.DenyReason reason) internal pure returns (bytes memory) {
-        return abi.encodeWithSelector(PolicySponsor.Denied.selector, reason);
-    }
-
     // ------------------------------------------------------------ happy path
 
     function testApproveHappyPath() public {
@@ -85,15 +75,13 @@ contract PolicySponsorTest is Test {
         assertTrue(sponsor.willPay(ctx));
         assertEq(sponsor.senderSpentWei(sender), COST);
         assertEq(sponsor.senderTxCount(sender), 1);
-        assertEq(sponsor.globalSpentWei(), COST);
     }
 
     function testShipsClosedByDefault() public {
         PolicySponsor fresh = new PolicySponsor(address(registry));
         PaymentContext memory ctx = _ctx(sender, address(target), _pingData(1));
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.TargetNotAllowed));
-        fresh.willPay(ctx);
+        assertFalse(fresh.willPay(ctx));
     }
 
     function testCheckPolicyView() public {
@@ -116,22 +104,19 @@ contract PolicySponsorTest is Test {
         assertFalse(ok);
         assertEq(uint256(reason), uint256(PolicySponsor.DenyReason.TargetNotAllowed));
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.TargetNotAllowed));
-        sponsor.willPay(ctx);
+        assertFalse(sponsor.willPay(ctx));
     }
 
     function testDenyOverGasCap() public {
         PaymentContext memory ctx = _ctxFull(sender, address(target), _pingData(1), 0, GAS + 1, FEE);
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.GasCapExceeded));
-        sponsor.willPay(ctx);
+        assertFalse(sponsor.willPay(ctx));
     }
 
     function testDenyOverFeeCap() public {
         PaymentContext memory ctx = _ctxFull(sender, address(target), _pingData(1), 0, GAS, FEE + 1);
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.FeeCapExceeded));
-        sponsor.willPay(ctx);
+        assertFalse(sponsor.willPay(ctx));
     }
 
     function testDenySelectorWhenRestricted() public {
@@ -141,8 +126,7 @@ contract PolicySponsorTest is Test {
         // pong is not on the selector allowlist
         PaymentContext memory pongCtx = _ctx(sender, address(target), abi.encodeCall(PingTarget.pong, (1)));
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.SelectorNotAllowed));
-        sponsor.willPay(pongCtx);
+        assertFalse(sponsor.willPay(pongCtx));
 
         // ping still passes
         vm.prank(sender);
@@ -152,8 +136,7 @@ contract PolicySponsorTest is Test {
     function testDenyPausedThenUnpauseRestores() public {
         sponsor.setPaused(true);
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.Paused));
-        sponsor.willPay(_ctx(sender, address(target), _pingData(1)));
+        assertFalse(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
 
         sponsor.setPaused(false);
         vm.prank(sender);
@@ -163,8 +146,7 @@ contract PolicySponsorTest is Test {
     function testDenyValueNotAllowed() public {
         PaymentContext memory ctx = _ctxFull(sender, address(target), _pingData(1), 1, GAS, FEE);
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.ValueNotAllowed));
-        sponsor.willPay(ctx);
+        assertFalse(sponsor.willPay(ctx));
 
         sponsor.setAllowValue(true);
         vm.prank(sender);
@@ -174,31 +156,20 @@ contract PolicySponsorTest is Test {
     function testDenySenderMismatch() public {
         PaymentContext memory ctx = _ctx(sender, address(target), _pingData(1));
         vm.prank(stranger); // caller is not the context sender
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.SenderMismatch));
-        sponsor.willPay(ctx);
+        assertFalse(sponsor.willPay(ctx));
         assertEq(sponsor.senderSpentWei(sender), 0);
     }
 
     function testDenySenderBudgetExceeded() public {
-        sponsor.configure(GAS, FEE, COST, COST * 100, 1 days); // budget for exactly one request
+        sponsor.configure(GAS, FEE, COST); // budget for exactly one request
         vm.prank(sender);
         assertTrue(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
         vm.prank(sender);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.SenderBudgetExceeded));
-        sponsor.willPay(_ctx(sender, address(target), _pingData(2)));
-    }
-
-    function testDenyGlobalBudgetExceeded() public {
-        sponsor.configure(GAS, FEE, COST * 10, COST, 1 days); // global budget for one request total
-        vm.prank(sender);
-        assertTrue(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
-        vm.prank(stranger);
-        vm.expectRevert(_denied(PolicySponsor.DenyReason.GlobalBudgetExceeded));
-        sponsor.willPay(_ctx(stranger, address(target), _pingData(1)));
+        assertFalse(sponsor.willPay(_ctx(sender, address(target), _pingData(2))));
     }
 
     function testBudgetIsPerSender() public {
-        sponsor.configure(GAS, FEE, COST, COST * 100, 1 days);
+        sponsor.configure(GAS, FEE, COST);
         vm.prank(sender);
         assertTrue(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
         // sender's budget is exhausted but the stranger's is untouched
@@ -207,15 +178,83 @@ contract PolicySponsorTest is Test {
         assertEq(sponsor.senderSpentWei(stranger), COST);
     }
 
-    function testPeriodResetRestoresBudget() public {
-        sponsor.configure(GAS, FEE, COST, COST * 100, 1 days);
+    // ------------------------------------------------------------ Atlantic v0.19.0 rules
+
+    /// Decline is a clean `false`, never a revert, for every deny branch.
+    function testDeclineReturnsFalseNeverReverts() public {
+        // target not allowlisted
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctx(sender, address(otherTarget), _pingData(1))));
+        // gas cap / fee cap / value / sender mismatch
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctxFull(sender, address(target), _pingData(1), 0, GAS + 1, FEE)));
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctxFull(sender, address(target), _pingData(1), 0, GAS, FEE + 1)));
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctxFull(sender, address(target), _pingData(1), 1, GAS, FEE)));
+        vm.prank(stranger);
+        assertFalse(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
+        // paused
+        sponsor.setPaused(true);
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
+        sponsor.setPaused(false);
+        // nothing was charged by any decline
+        assertEq(sponsor.senderSpentWei(sender), 0);
+        assertEq(sponsor.senderTxCount(sender), 0);
+    }
+
+    /// No clock in the decision: warping time (and rolling blocks) changes nothing,
+    /// and the per-sender budget does not reset with time.
+    function testDecisionIndependentOfTimestampAndBlock() public {
+        sponsor.configure(GAS, FEE, COST); // exactly one request of budget
         vm.prank(sender);
         assertTrue(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
-        vm.warp(block.timestamp + 1 days + 1);
+
+        vm.warp(block.timestamp + 365 days);
+        vm.roll(block.number + 1_000_000);
+        // budget is lifetime: still exhausted a year later, clean false
+        vm.prank(sender);
+        assertFalse(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
+        assertEq(sponsor.senderSpentWei(sender), COST);
+
+        // a fresh sender is still approved at the warped time: same decision inputs,
+        // same outcome, regardless of timestamp/block.
+        vm.prank(stranger);
+        assertTrue(sponsor.willPay(_ctx(stranger, address(target), _pingData(1))));
+        assertEq(sponsor.senderSpentWei(stranger), COST);
+    }
+
+    /// Approval writes only the sender's own two mapping slots — no shared/global
+    /// slot that would serialise every sponsored transaction through this payer.
+    function testApprovalWritesOnlyPerSenderSlots() public {
+        vm.record();
         vm.prank(sender);
         assertTrue(sponsor.willPay(_ctx(sender, address(target), _pingData(1))));
-        assertEq(sponsor.senderSpentWei(sender), COST); // reset, then charged once
-        assertEq(sponsor.senderTxCount(sender), 2); // lifetime count is not reset
+        (, bytes32[] memory writes) = vm.accesses(address(sponsor));
+
+        // storage layout (forge inspect): senderSpentWei slot 6, senderTxCount slot 7
+        bytes32 spentSlot = keccak256(abi.encode(sender, uint256(6)));
+        bytes32 countSlot = keccak256(abi.encode(sender, uint256(7)));
+        assertEq(writes.length, 2);
+        bool sawSpent;
+        bool sawCount;
+        for (uint256 i = 0; i < writes.length; i++) {
+            if (writes[i] == spentSlot) sawSpent = true;
+            if (writes[i] == countSlot) sawCount = true;
+        }
+        assertTrue(sawSpent);
+        assertTrue(sawCount);
+
+        // a second sender writes *different* slots: no cross-sender conflict
+        vm.record();
+        vm.prank(stranger);
+        assertTrue(sponsor.willPay(_ctx(stranger, address(target), _pingData(1))));
+        (, bytes32[] memory writes2) = vm.accesses(address(sponsor));
+        assertEq(writes2.length, 2);
+        for (uint256 i = 0; i < writes2.length; i++) {
+            assertTrue(writes2[i] != spentSlot && writes2[i] != countSlot);
+        }
     }
 
     // ------------------------------------------------------------ boundary C at contract level
@@ -273,7 +312,7 @@ contract PolicySponsorTest is Test {
         sponsor.setPaused(true);
         vm.prank(stranger);
         vm.expectRevert(PolicySponsor.NotOwner.selector);
-        sponsor.configure(1, 1, 1, 1, 1);
+        sponsor.configure(1, 1, 1);
         vm.prank(stranger);
         vm.expectRevert(PolicySponsor.NotOwner.selector);
         sponsor.setTargetAllowed(address(target), true);

@@ -135,3 +135,16 @@ every outcome before broadcast. Budgets before: A 0.02, B 0.01, C 0 PROS.
 **Verdict: BERHASIL.** Two on-chain boundaries (zero-budget decline; approved
 call reverting still burns quota) plus B's clean sponsored control, all
 against ChallengeSponsor under the Step 2 rules.
+
+## PolicySponsor v2 — organizer-review fixes, 14 December 2026
+
+v1 (`0x984632bc95038b5314ff4fd480134a5e0f4aecf3`) was superseded after the organizer's review: non-deterministic
+`block.timestamp` period budgets, a global budget slot written on every
+approval, and reverting declines. v2 (`0x71714191abf17099532d7d28d9acd83794eb362d`, deploy
+`0x23f2560f018c98226b9d09f0ce546742b1421f988e43f7c5788aab3ddaf8ace1`)
+removes all three; `forge test` 20/20 including `vm.accesses` proof that
+an approval writes only the sender's own two slots and timestamp/block
+independence. On-chain `willPay` eth_call previews: approve = canonical
+`true`, decline (target / gas cap) = canonical `false`, no revert.
+Vault: 0.005 PROS locked, cap 1 gwei; water level 20 PROS still pending
+organizer lock. Details: DEPLOYMENT.md, `deployment-v2.json`.

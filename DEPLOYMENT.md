@@ -42,3 +42,36 @@ https://atlantic.pharosscan.xyz.
 - The protocol water level at 1 gwei is `1000 * 20,000,000 * 1 gwei` =
   **20 PHRS**, so this vault cannot yet fund a real 0x53 that names the
   module as payer. See BOUNDARY.md, "Real 0x53 through the module itself".
+
+## v2 redeployment — 14 December 2026 (organizer review fixes)
+
+The organizer reviewed v1 (`0x984632bc95038b5314ff4fd480134a5e0f4aecf3`) on 14 Dec 2026 and declined to lock
+vault funds on it: `willPay` read `block.timestamp` (period budgets) and
+wrote a global budget slot on every approval (serialising all sponsored
+transactions), and declines reverted `Denied(reason)` instead of returning
+`false`. v2 removes all three: deterministic `willPay`, per-sender slots
+only, decline = `false`, lifetime per-sender budget (no period reset).
+Raw record: `deployment-v2.json`; script: `tools/redeploy.py`.
+
+| Role | Address | Deploy tx |
+| --- | --- | --- |
+| PolicySponsor v2 (current) | `0x71714191abf17099532d7d28d9acd83794eb362d` | `0x23f2560f018c98226b9d09f0ce546742b1421f988e43f7c5788aab3ddaf8ace1` |
+| PingTarget (reused) | `0x736474a4dac89306d4d157b19f0c5f4ded0bb60b` | — |
+
+| Step | Transaction |
+| --- | --- |
+| `configure(300000, 2 gwei, 0.005 PROS lifetime/sender)` | `0xbe4ef624452f157b0b5d29c297fe03db8862ce87cca24f6e00e25e5125fc5719` |
+| `setTargetAllowed(PingTarget, true)` | `0x112a4c3fe0f1ca00e271a576df1ee85c4252cda2ed01e1773606d60db985801c` |
+| `setSelectorRestricted(PingTarget, true)` | `0xd09a88c7197af6cb1a0016e0f4ef9cae440e84ef1a4ded4847c221f4123a5883` |
+| `setSelectorAllowed(PingTarget, ping(uint256), true)` | `0x9708b36f0e94f9555bd9c753841ec8428f203cdb5116df0d94adb9b5fd710efa` |
+| `setVaultMaxGasPrice(1 gwei)` | `0x3f8867decbff350c15eb6326015b9a9c7ec4a0219f397051fe19f32946ef17e3` |
+| `fundVault()` with 0.005 PROS | `0xf58b9a2b2912b740287dedcd2dd6c2c52e97d47c0327f234130321fda25c5a64` |
+
+Verified on chain after deployment: code 5,928 bytes, owner = TES,
+`maxGasPerTx` 300,000, fee cap 2 gwei, sender budget 0.005 PROS,
+PingTarget + `ping` selector allowlisted, `lockedBalanceOf` 0.005 PROS,
+`maxGasPriceOf` 1 gwei (same cap as v1). `willPay` eth_call previews:
+valid `ping(1)` request returns canonical `true`; non-allowlisted target
+and over-gas-cap requests return canonical `false` (no revert).
+Vault is still below the 20 PROS water level at 1 gwei — locking
+≈19.995 PROS more is the pending organizer request.

@@ -12,7 +12,8 @@ Live on Pharos Atlantic Testnet (chainId 688689):
 
 | Contract | Address |
 | --- | --- |
-| PolicySponsor | `0x984632bc95038b5314ff4fd480134a5e0f4aecf3` |
+| PolicySponsor v2 (current) | `0x71714191abf17099532d7d28d9acd83794eb362d` |
+| PolicySponsor v1 (superseded 14 Dec 2026, see below) | `0x984632bc95038b5314ff4fd480134a5e0f4aecf3` |
 | PingTarget (demo target) | `0x736474a4dac89306d4d157b19f0c5f4ded0bb60b` |
 | SponsorRegistry (protocol) | `0x6971878D08a820dCd2ac83a879752788aDE4F6C5` |
 
@@ -73,8 +74,7 @@ every cap and budget is zero. The owner then configures, in one
 | Selector allowlist (optional per target) | `selectorRestricted[to]` + `allowedSelector[to][sel]` |
 | Gas cap | `ctx.gasLimit <= maxGasPerTx` |
 | Fee cap | `ctx.maxFeePerGas <= maxFeePerGasCap` |
-| Per-sender budget | worst-case reservations `gasLimit * maxFeePerGas` accumulate per sender per period; one sender cannot spend another's budget |
-| Global budget | the same accounting across all senders, per period |
+| Per-sender budget | worst-case reservations `gasLimit * maxFeePerGas` accumulate in the sender's own slot (lifetime budget, owner-raisable); one sender cannot spend another's budget |
 | No sponsored value | `value != 0` refused unless the owner sets `allowValue` |
 | Circuit breaker | `paused` refuses everything until the owner unpauses |
 | Identity binding | `msg.sender` must equal `ctx.sender`, as the node calls it |
@@ -91,18 +91,20 @@ intentional.
   gasLimit, maxFeePerGas, reservedWei)` and updates the budget counters.
   Both survive a later body revert, as the protocol preserves accepted
   authorization effects.
-- **Refusal** reverts with `Denied(reason)`, where `reason` is one of
-  `Paused, SenderMismatch, WrongChain, NotSingleCall, ValueNotAllowed,
-  TargetNotAllowed, SelectorNotAllowed, GasCapExceeded, FeeCapExceeded,
-  SenderBudgetExceeded, GlobalBudgetExceeded`. A refusal *event* is
-  impossible to observe: the protocol rolls back the whole authorization
-  frame of a refused request, logs included. A revert reason survives —
-  anyone can recover it by replaying the call — and the view function
-  `checkPolicy(ctx)` returns the same decision, reason and would-be
-  reservation for off-chain preflight, so wallets and CLIs can warn a user
-  *before* they pay for a refused request.
-- `willPay` makes no external calls and has no loops; its cost is small
-  and bounded.
+- **Refusal** returns `false` — never a revert (Atlantic v0.19.0 sponsor
+  rule). The view function `checkPolicy(ctx)` returns the same decision
+  plus the deny reason (`Paused, SenderMismatch, WrongChain, NotSingleCall,
+  ValueNotAllowed, TargetNotAllowed, SelectorNotAllowed, GasCapExceeded,
+  FeeCapExceeded, SenderBudgetExceeded`) and the would-be reservation for
+  off-chain preflight, so wallets and CLIs can warn a user *before* they
+  pay for a refused request.
+- `willPay` is deterministic (no `block.timestamp`/`block.number`/
+  `blockhash`, no external calls, no loops) and writes only the sender's
+  own budget/count slots — no global slot — so approvals for different
+  senders never serialise each other. (v1 read `block.timestamp` for
+  period budgets and wrote a global budget slot on every approval; the
+  organizer flagged both on 14 Dec 2026 and v2 removed them. There is
+  therefore no period reset: the per-sender budget is a lifetime budget.)
 
 ### Vault management
 
@@ -120,10 +122,10 @@ helper scripts in `tools/`).
 
 ```sh
 forge build
-forge test            # 19 tests, all policy branches + vault lifecycle
+forge test            # 20 tests, all policy branches + vault lifecycle
 
 # Deploy + configure + fund the vault on Atlantic (from the owner account):
-python3 tools/deploy.py        # writes deployment.json + DEPLOYMENT.md data
+python3 tools/redeploy.py      # v2 deployment; writes deployment-v2.json
 
 # Reproduce the live evidence:
 python3 tools/module_demo.py   # willPay decisions as ordinary transactions
@@ -134,9 +136,8 @@ To sponsor your own dApp's calls:
 
 1. Deploy `PolicySponsor` once (constructor takes the SponsorRegistry
    address).
-2. `configure(maxGasPerTx, maxFeePerGasCap, senderBudgetWei,
-   globalBudgetWei, periodSeconds)` and `setTargetAllowed(yourContract,
-   true)` — optionally restrict selectors.
+2. `configure(maxGasPerTx, maxFeePerGasCap, senderBudgetWei)` and
+   `setTargetAllowed(yourContract, true)` — optionally restrict selectors.
 3. `fundVault()` with at least the water level for your chosen max gas
    price (20 PHRS at 1 gwei) and `setVaultMaxGasPrice(...)`.
 4. Your users send type-`0x53` transactions with `payer = PolicySponsor`
@@ -146,13 +147,16 @@ To sponsor your own dApp's calls:
 
 ## Tests
 
-`forge test` — 19 tests, all passing: the happy path with event and budget
+`forge test` — 20 tests, all passing: the happy path with event and budget
 assertions, every deny reason (non-allowlisted target, selector restriction,
-gas cap, fee cap, value, sender mismatch, per-sender budget, global budget,
-paused), per-sender budget isolation, period reset, the contract-level
-boundary-C case (reverting body still consumes budget), the three ERC-165
-probe answers, the full vault lifecycle against a mock registry that runs
-the real probe sequence, owner-only guards, and the "ships closed" default.
+gas cap, fee cap, value, sender mismatch, per-sender budget, paused) —
+each declining with a clean `false`, never a revert — per-sender budget
+isolation, timestamp/block independence (no period reset), proof via
+`vm.accesses` that an approval writes only the sender's own two slots, the
+contract-level boundary-C case (reverting body still consumes budget), the
+three ERC-165 probe answers, the full vault lifecycle against a mock
+registry that runs the real probe sequence, owner-only guards, and the
+"ships closed" default.
 
 ## Layout
 
@@ -164,10 +168,10 @@ src/demo/PingTarget.sol          demo target; ping(0) reverts on purpose (bounda
 test/PolicySponsor.t.sol         the policy test suite
 test/mocks/MockSponsorRegistry.sol
 tools/atlantic.py                RPC helpers + 0x53 signing (proxy-aware)
-tools/deploy.py                  deploy, configure, fund, verify
+tools/redeploy.py                v2 deploy, configure, fund, verify (deploy.py = v1 record)
 tools/module_demo.py             on-chain willPay evidence for the module
 tools/boundary.py                boundary A/B/C evidence runs
-deployment.json / module-evidence.json / boundary-evidence.json   raw records
+deployment-v2.json / deployment.json / module-evidence.json / boundary-evidence.json   raw records
 DEPLOYMENT.md / BOUNDARY.md      human-readable records
 ```
 

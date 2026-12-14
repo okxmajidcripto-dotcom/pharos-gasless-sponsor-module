@@ -1,1 +1,6 @@
-{"ping_target":"0x736474a4dac89306d4d157b19f0c5f4ded0bb60b","policy_sponsor":"0x984632bc95038b5314ff4fd480134a5e0f4aecf3","scan_from_block":34250847}
+{
+  "ping_target": "0x736474a4dac89306d4d157b19f0c5f4ded0bb60b",
+  "policy_sponsor": "0x71714191abf17099532d7d28d9acd83794eb362d",
+  "policy_sponsor_v1_superseded": "0x984632bc95038b5314ff4fd480134a5e0f4aecf3",
+  "scan_from_block": 34609298
+}
