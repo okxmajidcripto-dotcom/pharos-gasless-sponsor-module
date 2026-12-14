@@ -1,6 +1,6 @@
 # PolicySponsor — a reusable sponsorship policy module for Pharos gasless transactions
 
-**Build Gasless on Pharos — Developer Challenge, Track 2 (on-chain sponsorship logic).**
+**Build Gasless on Pharos — Developer Challenge, Track 1 (Custom willPay Policy Contract).**
 
 PolicySponsor is a reusable sponsor contract for Pharos native sponsored
 transactions (EIP-2718 type `0x53`). Deploy it once, configure the policy in
@@ -191,9 +191,8 @@ case `0x78422ad7059798c3e6a89c49f9a1e6611fd464472a458985461cfef019ed5c0b`
 (status `0x0`, payer still settled the gas). See BOUNDARY.md and
 `v2-boundary-evidence.json`.
 
-Submission packaging still to do before the 17 December 2026, 23:59 WIB
-deadline: push this repository to GitHub, record the ≤ 5-minute demo video,
-and file the submission form with the addresses and boundary hashes above.
+Final submission deadline: 19 December 2026, 23:59 UTC+8 (22:59 WIB).
+Submission proof: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
 
 MIT licence. Testnet only — PHRS amounts in this repository are Atlantic
 testnet funds with no monetary value.
