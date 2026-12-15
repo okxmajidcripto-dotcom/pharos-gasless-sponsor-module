@@ -1,4 +1,5 @@
 # PolicySponsor — a reusable sponsorship policy module for Pharos gasless transactions
+<a href="https://leaflow.net/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://leaflow.net/badges/sponsored-en-light.svg" /><source media="(prefers-color-scheme: light)" srcset="https://leaflow.net/badges/sponsored-en-dark.svg" /><img alt="Sponsored by Leaflow" src="https://leaflow.net/badges/sponsored-en-dark.svg" height="40" /></picture></a>
 
 **Build Gasless on Pharos — Developer Challenge, Track 1 (Custom willPay Policy Contract).**
 
